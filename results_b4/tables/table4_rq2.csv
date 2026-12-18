@@ -1,0 +1,4 @@
+experiment,vs,seeds,delta_per_seed,delta_mean,ci_lo,ci_hi,mcnemar_p_per_seed,verdict
+BNadapt-S0_baseline,S0_baseline,0,+0.0625,0.0625,0.036,0.0891,0.00245,descriptive only (1 seed — luật consistent không áp dụng)
+S1_basic_aug,S0_baseline,0 1 2,+0.0606 +0.0257 +0.0819,0.0561,0.038,0.0745,1.63e-05 0.000717 4.86e-10,consistent improvement
+S3_field_aug,S0_baseline,0 1 2,+0.1123 +0.0292 +0.0855,0.0756,0.0543,0.0969,1.25e-13 0.00318 1.26e-09,consistent improvement

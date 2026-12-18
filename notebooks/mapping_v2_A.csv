@@ -1,0 +1,39 @@
+pv_class,n_pv,pd_class,mapping_type,reason
+Apple___Apple_scab,630,Apple_Scab_Leaf,exact,cùng cây cùng bệnh (ghẻ táo Venturia inaequalis)
+Apple___Black_rot,621,,excluded,PD không có lớp thối đen táo
+Apple___Cedar_apple_rust,275,Apple_rust_leaf,approximate,PD chỉ ghi 'rust' chung - có thể gồm các bệnh gỉ sắt táo khác ngoài cedar apple rust
+Apple___healthy,1645,Apple_leaf,exact,quy ước PlantDoc: lớp không có tên bệnh = lá khỏe
+Blueberry___healthy,1502,Blueberry_leaf,exact,quy ước PlantDoc: lá khỏe
+Cherry_(including_sour)___Powdery_mildew,1052,,excluded,PD không có lớp phấn trắng anh đào
+Cherry_(including_sour)___healthy,854,Cherry_leaf,exact,quy ước PlantDoc: lá khỏe
+Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot,513,Corn_Gray_leaf_spot,exact,cùng bệnh đốm lá xám ngô (Cercospora zeae-maydis)
+Corn_(maize)___Common_rust_,1192,Corn_rust_leaf,approximate,PD ghi 'rust' chung - có thể lẫn gỉ sắt phương nam (Puccinia polysora) ngoài common rust
+Corn_(maize)___Northern_Leaf_Blight,985,Corn_leaf_blight,approximate,PD ghi 'leaf blight' chung - có thể lẫn southern leaf blight
+Corn_(maize)___healthy,1162,,excluded,PD không có lớp lá ngô khỏe
+Grape___Black_rot,1180,grape_leaf_black_rot,exact,cùng cây cùng bệnh thối đen nho
+Grape___Esca_(Black_Measles),1383,,excluded,PD không có lớp Esca
+Grape___Leaf_blight_(Isariopsis_Leaf_Spot),1076,,excluded,PD không có lớp cháy lá nho
+Grape___healthy,423,grape_leaf,exact,quy ước PlantDoc: lá khỏe
+Orange___Haunglongbing_(Citrus_greening),5507,,excluded,PD không có cây cam
+Peach___Bacterial_spot,2297,,excluded,PD không có lớp đốm vi khuẩn đào
+Peach___healthy,360,Peach_leaf,exact,quy ước PlantDoc: lá khỏe
+"Pepper,_bell___Bacterial_spot",997,Bell_pepper_leaf_spot,approximate,PD ghi 'leaf spot' chung - không nói rõ vi khuẩn (có thể lẫn đốm lá do nấm)
+"Pepper,_bell___healthy",1478,Bell_pepper_leaf,exact,quy ước PlantDoc: lá khỏe
+Potato___Early_blight,1000,Potato_leaf_early_blight,exact,cùng cây cùng bệnh (Alternaria solani)
+Potato___Late_blight,1000,Potato_leaf_late_blight,exact,cùng cây cùng bệnh (Phytophthora infestans)
+Potato___healthy,152,,excluded,PD không có lớp lá khoai tây khỏe
+Raspberry___healthy,371,Raspberry_leaf,exact,quy ước PlantDoc: lá khỏe
+Soybean___healthy,5090,Soyabean_leaf,exact,quy ước PlantDoc: lá khỏe (PD viết 'Soyabean')
+Squash___Powdery_mildew,1835,Squash_Powdery_mildew_leaf,exact,cùng cây cùng bệnh phấn trắng
+Strawberry___Leaf_scorch,1109,,excluded,PD không có lớp cháy lá dâu
+Strawberry___healthy,456,Strawberry_leaf,exact,quy ước PlantDoc: lá khỏe
+Tomato___Bacterial_spot,2127,Tomato_leaf_bacterial_spot,exact,cùng cây cùng bệnh đốm vi khuẩn
+Tomato___Early_blight,1000,Tomato_Early_blight_leaf,exact,cùng cây cùng bệnh (Alternaria)
+Tomato___Late_blight,1909,Tomato_leaf_late_blight,exact,cùng cây cùng bệnh (Phytophthora infestans)
+Tomato___Leaf_Mold,952,Tomato_mold_leaf,approximate,PD ghi 'mold' chung - nhiều khả năng là leaf mold (Passalora fulva) nhưng tên không đủ cụ thể
+Tomato___Septoria_leaf_spot,1771,Tomato_Septoria_leaf_spot,exact,cùng cây cùng bệnh đốm lá Septoria
+Tomato___Spider_mites Two-spotted_spider_mite,1676,,excluded,lớp PD tương ứng chỉ có 2 ảnh (<10) nên bị loại khỏi protocol
+Tomato___Target_Spot,1404,,excluded,PD không có lớp đốm vòng (target spot)
+Tomato___Tomato_Yellow_Leaf_Curl_Virus,5357,Tomato_leaf_yellow_virus,approximate,PD ghi 'yellow virus' - nhiều khả năng là TYLCV nhưng không nói rõ 'leaf curl'
+Tomato___Tomato_mosaic_virus,373,Tomato_leaf_mosaic_virus,exact,cùng cây cùng bệnh virus khảm
+Tomato___healthy,1591,Tomato_leaf,exact,quy ước PlantDoc: lá khỏe

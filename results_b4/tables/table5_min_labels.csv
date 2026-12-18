@@ -1,0 +1,5 @@
+path,+10,+15,+5
+full_ft,54,108,27
+probe_cnn,216,432,54
+probe_cnn_bn,216,432,54
+probe_dinov2,27,27,27

@@ -1,0 +1,60 @@
+# configs/S0_baseline.yaml
+# Stage A screening — baseline: KHÔNG augment (ngoài crop/flip tối thiểu)
+# PLAN_v4 §5: S0 baseline
+
+experiment:
+  name: S0_baseline
+  description: "ResNet-18, PV only, minimal augmentation (center crop eval, random crop train)"
+  stage: A  # A=screening, B=confirmation, D=full_FT, C=arch_sweep
+
+data:
+  pv_root: /kaggle/input/plantvillage-dataset/color
+  pv_split_csv: /kaggle/input/pv-split-v2/pv_split.csv  # Kaggle Dataset slug votru/pv-split-v2
+  class_mapping_csv: /kaggle/input/class_mapping.csv
+  train_split: train
+  val_split: val
+  num_workers: 4
+
+transform:
+  strategy: S0  # S0/S1/S2/S3
+  image_size: 224
+  resize: 256
+  # S0: minimal — only center crop (eval) / random crop (train) + horizontal flip
+  random_crop: true
+  random_crop_scale: [0.9, 1.0]
+  horizontal_flip: false
+  # no rotation, no color jitter, no cutmix, no field aug
+
+model:
+  arch: resnet18  # resnet18 | efficientnet_b0 | mobilenetv3_small
+  pretrained: IMAGENET1K_V1  # torchvision weights tag — NOT V2 (different preprocessing)
+  num_classes: 24  # mapped classes (PV 24 lớp)
+
+training:
+  epochs: 25
+  batch_size: 64
+  optimizer: AdamW
+  lr: 3.0e-4
+  head_lr: 1.0e-3
+  weight_decay: 0.01
+  scheduler: cosine
+  warmup_epochs: 0
+  amp: true
+  channels_last: true
+  persistent_workers: true
+
+early_stopping:
+  patience: 5
+  monitor: val_macro_f1
+  mode: max
+
+eval:
+  metric: macro_f1  # PRIMARY METRIC (PLAN §9, §13)
+  eval_on: val  # val=PV-val (Stage A/B), never test (only A touches PD-test)
+  num_seeds: [0]  # Stage A: seed 0 only; Stage B: [0,1,2]
+
+# output
+output:
+  results_csv: results.csv
+  predictions_dir: predictions/
+  checkpoints_dir: checkpoints/

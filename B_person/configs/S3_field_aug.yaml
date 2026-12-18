@@ -1,0 +1,70 @@
+# configs/S3_field_aug.yaml
+# Stage A screening — field-oriented augmentation
+# PLAN_v4 §5: S3 field-oriented aug
+# Mục tiêu: simulate điều kiện thực địa (blur, erasing, perspective, strong jitter)
+
+experiment:
+  name: S3_field_aug
+  description: "ResNet-18, PV only, field-oriented augmentation (blur, erasing, perspective, strong jitter)"
+  stage: A
+
+data:
+  pv_root: /kaggle/input/plantvillage-dataset/color
+  pv_split_csv: /kaggle/input/pv-split-v2/pv_split.csv
+  class_mapping_csv: /kaggle/input/class_mapping.csv
+  train_split: train
+  val_split: val
+  num_workers: 4
+
+transform:
+  strategy: S3
+  image_size: 224
+  resize: 256
+  # S3: field-oriented — mạnh hơn S1
+  random_crop: true
+  random_crop_scale: [0.6, 1.0]  # wider range = more aggressive cropping
+  horizontal_flip: true
+  rotation: 30  # ±30 degrees (wider than S1)
+  color_jitter: 0.4  # strong color jitter
+  gaussian_blur: true
+  gaussian_blur_kernel: 5  # odd kernel size
+  gaussian_blur_sigma: [0.1, 2.0]
+  random_erasing: true
+  random_erasing_p: 0.3
+  random_erasing_scale: [0.02, 0.15]
+  perspective: true
+  perspective_distortion_scale: 0.3
+  perspective_p: 0.3
+
+model:
+  arch: resnet18
+  pretrained: IMAGENET1K_V1
+  num_classes: 24
+
+training:
+  epochs: 25
+  batch_size: 64
+  optimizer: AdamW
+  lr: 3.0e-4
+  head_lr: 1.0e-3
+  weight_decay: 0.01
+  scheduler: cosine
+  warmup_epochs: 0
+  amp: true
+  channels_last: true
+  persistent_workers: true
+
+early_stopping:
+  patience: 5
+  monitor: val_macro_f1
+  mode: max
+
+eval:
+  metric: macro_f1
+  eval_on: val
+  num_seeds: [0]
+
+output:
+  results_csv: results.csv
+  predictions_dir: predictions/
+  checkpoints_dir: checkpoints/

@@ -1,0 +1,393 @@
+<title>Flow nghiên cứu PV→PD</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: một cột đọc (~68ch) + sơ đồ pipeline nằm ngang (cuộn ngang khi hẹp), rồi thẻ chi tiết từng stage */
+:root {
+  --bg: #f6f8f6;
+  --surface: #ffffff;
+  --ink: #17231f;
+  --muted: #5b6b65;
+  --line: #d7e0dc;
+  --accent: #1f7a5c;
+  --accent-soft: #e2f1ea;
+  --ok: #1f7a5c;      --ok-bg: #e2f1ea;
+  --redo: #9a5b00;    --redo-bg: #fbefd9;
+  --bad: #b3261e;     --bad-bg: #fbe4e2;
+  --wait: #3d5a80;    --wait-bg: #e4ebf5;
+  --font-body: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1614; --surface: #17211e; --ink: #e4ece8; --muted: #9db0a8; --line: #2a3833;
+  --accent: #5cc79f; --accent-soft: #183229;
+  --ok: #5cc79f; --ok-bg: #173127; --redo: #f0b45a; --redo-bg: #33270f;
+  --bad: #f2877f; --bad-bg: #3a1a18; --wait: #8fb0e0; --wait-bg: #1b2638;
+  color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0f1614; --surface: #17211e; --ink: #e4ece8; --muted: #9db0a8; --line: #2a3833;
+  --accent: #5cc79f; --accent-soft: #183229;
+  --ok: #5cc79f; --ok-bg: #173127; --redo: #f0b45a; --redo-bg: #33270f;
+  --bad: #f2877f; --bad-bg: #3a1a18; --wait: #8fb0e0; --wait-bg: #1b2638;
+  color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15.5px; line-height: 1.62; }
+.wrap { max-width: 1060px; margin: 0 auto; padding-block: 40px 72px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.prose { max-width: 70ch; }
+h1, h2, h3 { line-height: 1.25; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(1.7rem, 3.6vw, 2.35rem); font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 1.4rem; font-weight: 700; margin-top: 56px; margin-bottom: 14px; }
+h3 { font-size: 1.08rem; font-weight: 600; }
+p { margin: 0 0 12px; }
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.eyebrow { font-size: .74rem; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+.mono, code { font-family: var(--font-mono); font-size: .86em; }
+code { background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; }
+.lede { font-size: 1.06rem; color: var(--muted); margin-top: 12px; }
+
+/* thông tin đề tài */
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1px; background: var(--line);
+  border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin-top: 26px; }
+.facts div { background: var(--surface); padding: 14px 16px; min-width: 0; }
+.facts b { display: block; font-size: 1.02rem; font-variant-numeric: tabular-nums; }
+.facts span { font-size: .8rem; color: var(--muted); }
+
+/* chú thích trạng thái */
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: .74rem; font-weight: 600; padding: 2px 9px;
+  border-radius: 999px; white-space: nowrap; }
+.pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.ok { color: var(--ok); background: var(--ok-bg); }
+.redo { color: var(--redo); background: var(--redo-bg); }
+.bad { color: var(--bad); background: var(--bad-bg); }
+.wait { color: var(--wait); background: var(--wait-bg); }
+.legend { display: flex; flex-wrap: wrap; gap: 10px 14px; margin: 14px 0 0; font-size: .85rem; color: var(--muted); align-items: center; }
+
+/* sơ đồ pipeline */
+.flow-scroll { overflow-x: auto; margin-top: 18px; padding-bottom: 6px; }
+.flow { display: grid; grid-template-columns: repeat(5, minmax(176px, 1fr)); gap: 30px 34px; min-width: 980px; position: relative; }
+.lane-label { grid-column: 1 / -1; font-size: .74rem; font-weight: 600; letter-spacing: .09em; text-transform: uppercase;
+  color: var(--muted); border-bottom: 1px dashed var(--line); padding-bottom: 4px; margin-bottom: -14px; }
+.node { position: relative; display: flex; flex-direction: column; gap: 6px; background: var(--surface);
+  border: 1px solid var(--line); border-radius: 10px; padding: 12px 13px 13px; text-decoration: none; color: inherit; min-width: 0; }
+.node:hover { border-color: var(--accent); }
+.node .code { font-family: var(--font-mono); font-size: .76rem; color: var(--muted); }
+.node .name { font-weight: 600; font-size: .95rem; line-height: 1.3; }
+.node .rq { font-size: .75rem; color: var(--muted); }
+.node.has-next::after { content: ""; position: absolute; right: -27px; top: 50%; width: 20px; height: 2px; background: var(--line); }
+.node.has-next::before { content: ""; position: absolute; right: -29px; top: calc(50% - 4px); border: 5px solid transparent;
+  border-left-color: var(--line); border-right: 0; }
+.node.flag-bad { border-color: var(--bad); box-shadow: inset 3px 0 0 var(--bad); }
+.node.flag-redo { box-shadow: inset 3px 0 0 var(--redo); }
+
+/* bảng RQ */
+.tbl-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: .74rem; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); font-weight: 600; background: var(--bg); }
+tr:last-child td { border-bottom: 0; }
+td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* thẻ stage */
+.stages { display: grid; gap: 18px; }
+.stage { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; scroll-margin-top: 16px; }
+.stage-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; margin-bottom: 4px; }
+.stage-head .code { font-family: var(--font-mono); font-size: .82rem; color: var(--muted); }
+.stage .goal { color: var(--muted); margin-bottom: 14px; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.cols > div { min-width: 0; }
+.cols h4 { margin: 0 0 6px; font-size: .74rem; letter-spacing: .09em; text-transform: uppercase; font-weight: 600; }
+.cols .problem h4 { color: var(--bad); }
+.cols .fix h4 { color: var(--accent); }
+ul { margin: 0; padding-left: 1.15em; }
+li { margin-bottom: 6px; }
+li::marker { color: var(--muted); }
+.done-note { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); font-size: .9rem; color: var(--muted); }
+.done-note b { color: var(--ink); font-weight: 600; }
+
+/* vấn đề xuyên suốt */
+.cross { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+.cross > div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; min-width: 0; }
+.cross h3 { margin-bottom: 6px; }
+.cross p { font-size: .92rem; margin: 0 0 6px; }
+.cross .how { color: var(--accent); font-weight: 500; }
+
+/* lịch */
+.timeline { list-style: none; padding: 0; margin: 0; border-left: 2px solid var(--line); }
+.timeline li { position: relative; padding: 0 0 16px 22px; margin: 0; }
+.timeline li::before { content: ""; position: absolute; left: -7px; top: 6px; width: 12px; height: 12px; border-radius: 50%;
+  background: var(--surface); border: 2px solid var(--accent); }
+.timeline li.hard::before { background: var(--accent); }
+.timeline .when { font-family: var(--font-mono); font-size: .82rem; color: var(--muted); display: block; }
+.timeline b { font-weight: 600; }
+
+footer { margin-top: 56px; font-size: .82rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 14px; }
+
+@media (max-width: 720px) {
+  .cols { grid-template-columns: 1fr; }
+  .stage { padding: 16px; }
+  h2 { margin-top: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+html { scroll-behavior: smooth; }
+</style>
+
+<div class="wrap">
+
+<header class="prose">
+  <div class="eyebrow">Tiểu luận chuyên ngành AI · HK1 2026–27 · cập nhật T7 28/11/2026</div>
+  <h1 style="margin-top:8px">Flow nghiên cứu: phân loại bệnh lá từ PlantVillage sang PlantDoc</h1>
+  <p class="lede">Toàn bộ thực nghiệm đã xong và đã có số cho RQ1–RQ4. Trang này đi qua từng stage: stage đó trả lời câu hỏi nào, ra kết quả gì, đã vướng ở đâu và xử lý thế nào. Nguồn: <code>PLAN_v4.md</code> (v4.3), <code>test_unlock_log.md</code>, output Kaggle B1–B4, A1, C1.</p>
+</header>
+
+<div class="facts">
+  <div><b>PlantVillage → PlantDoc</b><span>ảnh lá nền phòng lab → ảnh thực địa (proxy)</span></div>
+  <div><b>27 ↔ 27 lớp · kappa 0.971</b><span>mapping v2, hai người điền độc lập</span></div>
+  <div><b>36,845 ảnh PV · 2,920 ảnh PD</b><span>sau mapping và loại 21 ảnh PV trùng byte</span></div>
+  <div><b>PD-test 1,168 ảnh · 6 unlock</b><span>SHA <span class="mono">897f21bb…</span>, đánh giá trong 1 lần chạy A1, có log</span></div>
+  <div><b>~10.9 GPU-h (split v3)</b><span>tổng cả dự án ~17.5 GPU-h · không cần thêm GPU</span></div>
+  <div><b>Báo cáo nháp xong</b><span>mẫu HCMUTE, bản tiếng Việt + tiếng Anh · gửi GVHD 10/12</span></div>
+</div>
+
+<section class="prose">
+  <h2>Kết quả chính</h2>
+  <p><b>Khoảng cách miền rất lớn:</b> macro-F1 của ResNet-18 giảm từ 0.996 trên PV-val xuống 0.133 trên PD-test. <b>Augmentation giúp nhất quán nhưng ít:</b> S3 +0.076, S1 +0.056, chỉ lấy lại dưới 10% khoảng cách. <b>Ít nhãn + foundation model thắng lớn:</b> DINOv2 đóng băng với 27 nhãn đạt 0.351, cao hơn full fine-tune ResNet-18 với 216 nhãn (0.328); với 1,489 nhãn đạt 0.719.</p>
+</section>
+
+<div class="tbl-scroll" style="margin-top:6px">
+<table>
+  <thead><tr><th>RQ</th><th>Câu hỏi</th><th>Stage trả lời</th><th>Kết quả (PD-test, macro-F1 exact)</th><th>Trạng thái</th></tr></thead>
+  <tbody>
+    <tr><td class="num"><b>RQ1</b></td><td>Hiệu năng giảm bao nhiêu khi đưa model PV sang PD mà không dùng nhãn PD?</td><td>B → A1</td><td>PV-val 0.996 → PD-test 0.133 (baseline, 95% CI 0.113–0.151)</td><td><span class="pill ok">có số</span></td></tr>
+    <tr><td class="num"><b>RQ2</b></td><td>Augmentation và BN-adapt (không dùng nhãn PD) cải thiện được bao nhiêu?</td><td>A, B, E+ → A1</td><td>S3 +0.076, S1 +0.056: <i>consistent improvement</i> · BN-adapt +0.062 (1 seed)</td><td><span class="pill ok">có số</span></td></tr>
+    <tr><td class="num"><b>RQ3</b></td><td>Cần bao nhiêu ảnh PD có nhãn để tăng +5 / +10 / +15 điểm?</td><td>E, E+, D → A1</td><td>DINOv2: 27 / 27 / 27 ảnh · full FT: 27 / 54 / 108 · probe CNN: 54 / 216 / 432</td><td><span class="pill ok">có số</span></td></tr>
+    <tr><td class="num"><b>RQ4</b></td><td>Chi phí triển khai của 3 kiến trúc</td><td>C (rút gọn)</td><td>MobileNetV3-S 11.1 ms, 6.0 MB · ResNet-18 33.9 ms, 42.8 MB</td><td><span class="pill redo">chỉ latency</span></td></tr>
+    <tr><td class="num"><b>Phụ</b></td><td>PV-val có xếp hạng được mô hình cho PD-test?</td><td>B → A1</td><td>Không: PV-val bão hòa, Kendall τ = −0.028 (p = 0.92, 9 checkpoint)</td><td><span class="pill ok">có số</span></td></tr>
+  </tbody>
+</table>
+</div>
+
+<section>
+  <h2 class="prose">Sơ đồ flow</h2>
+  <p class="prose">Mỗi ô là một stage, bấm vào để xem chi tiết. Hàng trên chạy trên source (PV), hàng dưới thích nghi sang target (PD) rồi đánh giá và viết.</p>
+  <div class="legend">
+    <span class="pill ok">xong</span>
+    <span class="pill redo">rút gọn / còn thiếu</span>
+    <span class="pill wait">đang làm</span>
+  </div>
+  <div class="flow-scroll" role="region" aria-label="Sơ đồ các stage" tabindex="0">
+    <div class="flow">
+      <div class="lane-label">Dữ liệu và train trên source (PV)</div>
+      <a class="node has-next" href="#phase0"><span class="code">Phase 0</span><span class="name">Dedup, split, đóng băng PD-test</span><span class="pill ok">xong</span><span class="rq">nền cho mọi RQ</span></a>
+      <a class="node has-next" href="#mapping"><span class="code">Phase 0 · mapping</span><span class="name">Mapping v2: 27 ↔ 27 lớp</span><span class="pill ok">xong · kappa 0.971</span><span class="rq">label space</span></a>
+      <a class="node has-next" href="#stage-a"><span class="code">Stage A · B1</span><span class="name">Screening 4 strategy, seed 0</span><span class="pill ok">xong · giữ S1, S3</span><span class="rq">RQ2</span></a>
+      <a class="node has-next" href="#stage-b"><span class="code">Stage B · B2</span><span class="name">Confirmation, 9 checkpoint</span><span class="pill ok">xong</span><span class="rq">RQ1, RQ2</span></a>
+      <a class="node" href="#stage-e"><span class="code">Stage E/E+ · D · B3</span><span class="name">Feature, BN-adapt, probe, fine-tune</span><span class="pill ok">xong</span><span class="rq">RQ2, RQ3</span></a>
+
+      <div class="lane-label">Đánh giá PD-test, phân tích và viết</div>
+      <a class="node has-next" href="#unlock"><span class="code">A1 · unlock</span><span class="name">Người A đánh giá PD-test</span><span class="pill ok">xong · 6 unlock</span><span class="rq">RQ1–RQ3</span></a>
+      <a class="node has-next" href="#analysis"><span class="code">B4 · C1</span><span class="name">Hình, bảng, sanity check</span><span class="pill ok">xong</span><span class="rq">RQ1–RQ3</span></a>
+      <a class="node has-next" href="#stage-c"><span class="code">Stage C</span><span class="name">Latency 3 kiến trúc</span><span class="pill redo">rút gọn</span><span class="rq">RQ4</span></a>
+      <a class="node has-next" href="#writing"><span class="code">Báo cáo</span><span class="name">.docx mẫu UTE (VN + EN)</span><span class="pill wait">nháp xong, còn điền</span><span class="rq">nộp 10/12</span></a>
+      <a class="node" href="#paper"><span class="code">Paper</span><span class="name">Sau phản biện</span><span class="pill wait">sau 28/12</span><span class="rq">đầu ra phụ</span></a>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2 class="prose">Từng stage: kết quả, khó khăn và cách đã xử lý</h2>
+  <div class="stages">
+
+    <article class="stage" id="phase0">
+      <div class="stage-head"><span class="code">Phase 0</span><h3>Dữ liệu, dedup, split, đóng băng PD-test</h3><span class="pill ok">xong</span></div>
+      <p class="goal">Tạo split cố định để mọi con số kiểm chứng được và không rò rỉ giữa train và test.</p>
+      <div class="cols">
+        <div class="problem"><h4>Khó khăn đã gặp</h4><ul>
+          <li>PlantVillage không có ID lá; khóa lấy từ tên file chỉ phủ 1,950/54,305 ảnh (3.6%).</li>
+          <li>PlantDoc có <code>train/</code> và <code>test/</code> sẵn nhưng không stratified, không có manifest. Lớp spider mites chỉ có 2 ảnh.</li>
+          <li><b>Manifest PD-test gốc bị mất</b> (27/11). Chạy lại script 06 cho split khác vì <code>rglob</code> không sắp xếp.</li>
+        </ul></div>
+        <div class="fix"><h4>Cách đã xử lý</h4><ul>
+          <li><code>StratifiedGroupKFold</code> trên khóa lá; loại 21 ảnh trùng byte. Không claim "group-aware" là điểm mạnh.</li>
+          <li>Gộp train+test của PD rồi tự chia: PD-fit 1,489 · PD-val 263 · PD-test 1,168 (SHA-256). Loại lớp &lt; 10 ảnh, còn 27 lớp.</li>
+          <li>Dựng lại manifest bằng phép bù (2,920 − 1,752 ảnh pool), khóa theo (lớp, tên file): <b>SHA khớp từng byte</b> <span class="mono">897f21bb…</span>. (Lớp, tên file) trùng = 0 nên không cần script 09.</li>
+        </ul></div>
+      </div>
+      <p class="done-note"><b>Kết quả:</b> <code>pv_split</code> v3 26,318 / 5,267 / 5,260 (SHA <span class="mono">26375d94…</span>), lệch tỉ lệ lớp tối đa 0.019. <b>Bài học</b> ghi vào Limitations: script 06 nên dùng <code>sorted(rglob)</code>.</p>
+    </article>
+
+    <article class="stage" id="mapping">
+      <div class="stage-head"><span class="code">Phase 0 · mapping</span><h3>Ghép nhãn PlantVillage ↔ PlantDoc (v2)</h3><span class="pill ok">xong</span></div>
+      <p class="goal">Quyết định label space cho toàn bộ thí nghiệm.</p>
+      <div class="cols">
+        <div class="problem"><h4>Khó khăn đã gặp</h4><ul>
+          <li>Mapping v1 loại nhầm 8 lớp lá khỏe của PD, ghép sai vài cặp, và các nguồn lệch nhau (23/24 lớp). Không có bằng chứng hai người review độc lập.</li>
+        </ul></div>
+        <div class="fix"><h4>Cách đã xử lý</h4><ul>
+          <li>Hủy v1. A và B mỗi người điền một file riêng, gộp theo luật bảo thủ bằng <code>08_check_mapping.py</code>.</li>
+          <li>Mọi danh sách lớp trong code sinh tự động từ một file mapping (<code>src/class_list.py</code>).</li>
+        </ul></div>
+      </div>
+      <p class="done-note"><b>Kết quả:</b> 27 PV ↔ 27 PD, 1:1 · 21 exact + 6 approximate + 11 excluded · raw agreement 0.974, kappa 0.971, 0 bất đồng về khái niệm bệnh. Kết quả chính báo cáo trên exact subset (837 ảnh PD-test).</p>
+    </article>
+
+    <article class="stage" id="stage-a">
+      <div class="stage-head"><span class="code">Stage A · B1</span><h3>Screening: 4 strategy augmentation, seed 0</h3><span class="pill ok">xong</span></div>
+      <p class="goal">Lọc strategy trên PV-val trước khi trả giá 3 seed.</p>
+      <div class="cols">
+        <div class="problem"><h4>Khó khăn đã gặp</h4><ul>
+          <li>Bản code cũ chưa từng cài CutMix (S2 chạy y như S1), và luật survivor lấy theo thứ tự config thay vì theo điểm.</li>
+          <li>PV-val bão hòa: 4 strategy chênh nhau &lt; 0.002.</li>
+        </ul></div>
+        <div class="fix"><h4>Cách đã xử lý</h4><ul>
+          <li>Cài CutMix (α = 0.2, 50% batch; log xác nhận 191/412 batch). Sửa luật: top 2 theo PV-val trong số không thấp hơn baseline quá 2 điểm.</li>
+          <li>Chạy lại trên split v3, 12,376 s ≈ 3.4 GPU-h.</li>
+        </ul></div>
+      </div>
+      <p class="done-note"><b>Kết quả:</b> PV-val S0 0.9971 · S1 0.9964 · S3 0.9963 · S2 0.9958 → survivors <b>S1, S3</b>.</p>
+    </article>
+
+    <article class="stage" id="stage-b">
+      <div class="stage-head"><span class="code">Stage B · B2</span><h3>Confirmation: S0, S1, S3 × 3 seed</h3><span class="pill ok">xong</span></div>
+      <p class="goal">Đủ 3 seed để so sánh ghép cặp. Checkpoint chọn theo PV-val, không nhìn PD.</p>
+      <div class="cols">
+        <div class="problem"><h4>Khó khăn đã gặp</h4><ul>
+          <li>Seed 0 nằm ở notebook B1, phải ghép tay.</li>
+        </ul></div>
+        <div class="fix"><h4>Cách đã xử lý</h4><ul>
+          <li>B2 đọc <code>survivors.json</code>, chép checkpoint seed 0 từ B1 (kiểm cùng split), chạy seed 1, 2 → một nguồn duy nhất cho 9 checkpoint.</li>
+        </ul></div>
+      </div>
+      <p class="done-note"><b>Kết quả:</b> 9 checkpoint, 13,735 s. PV-val trung bình 3 seed: S0 0.9961 · S1 0.9955 · S3 0.9967. Checkpoint PV-val cao nhất: S0 seed 0 (0.9971) — dùng làm nguồn cho B3.</p>
+    </article>
+
+    <article class="stage" id="stage-e">
+      <div class="stage-head"><span class="code">Stage E/E+ · D · B3</span><h3>Feature cache, DINOv2, BN-adapt, probe, full fine-tune</h3><span class="pill ok">xong</span></div>
+      <p class="goal">Trích feature một lần; learning curve bằng logistic regression (8 budget × 30 lần lấy mẫu); full fine-tune 6 budget × 3 seed. Chỉ dùng PD-fit / PD-val.</p>
+      <div class="cols">
+        <div class="problem"><h4>Khó khăn đã gặp</h4><ul>
+          <li>Bản B3 cũ (08/10) hỏng ngầm: <code>|| echo</code> nuốt lỗi, BN-adapt chạy trên ảnh đen, dò file bằng <code>rglob</code> mất 25 phút.</li>
+          <li>Import vào notebook Kaggle đã có nội dung bị treo; log không flush nên probe trông như treo ~30 phút/tag.</li>
+        </ul></div>
+        <div class="fix"><h4>Cách đã xử lý</h4><ul>
+          <li>Viết lại theo kiểu fail-fast, có kiểm output sau mỗi bước; BN-adapt dừng nếu thiếu ảnh.</li>
+          <li>Chạy trong notebook mới <code>b3-stage-d-e-e-plus-v2</code>, 8,268 s.</li>
+        </ul></div>
+      </div>
+      <p class="done-note"><b>Kết quả (PD-val, xem trước):</b> zero-shot 0.233 sau BN-adapt; 18 checkpoint Stage D; latency CPU 3 kiến trúc.</p>
+    </article>
+
+    <article class="stage" id="unlock">
+      <div class="stage-head"><span class="code">A1 · unlock</span><h3>Người A đánh giá PD-test</h3><span class="pill ok">xong · 6 unlock</span></div>
+      <p class="goal">Kết quả confirmatory cho RQ1–RQ3, gom vào một lần chạy duy nhất.</p>
+      <div class="cols">
+        <div class="problem"><h4>Khó khăn đã gặp</h4><ul>
+          <li><code>analysis_plan.md</code> chưa được ký trước khi unlock.</li>
+          <li>Unlock nhiều hơn kế hoạch ban đầu (3 → 6), vì thêm BN-adapt, learning curve và Stage D.</li>
+        </ul></div>
+        <div class="fix"><h4>Cách đã xử lý</h4><ul>
+          <li>Luật thống kê đã có trong code <code>pd_test_stats.py</code> từ 22/11, không sửa sau khi xem kết quả. A ký 28/11; B xác nhận qua Zalo, ghi rõ thời điểm.</li>
+          <li>Mọi lần unlock ghi trong <code>test_unlock_log.md</code>; notebook A1 không chạy lại.</li>
+        </ul></div>
+      </div>
+      <p class="done-note"><b>Kết quả:</b> RQ1 baseline 0.133 · S1 0.190 · S3 0.209 · BN-adapt 0.180. RQ2: S1, S3 <i>consistent improvement</i> (CI không chứa 0, 3/3 seed cùng dấu, McNemar p &lt; 0.01). RQ3: xem bảng ở trên. 5,135 s.</p>
+    </article>
+
+    <article class="stage" id="analysis">
+      <div class="stage-head"><span class="code">B4 · C1</span><h3>Hình, bảng và kiểm tra pipeline</h3><span class="pill ok">xong</span></div>
+      <p class="goal">Từ output đã lưu, không tốn GPU, không chạm lại PD-test.</p>
+      <div class="cols">
+        <div class="problem"><h4>Khó khăn đã gặp</h4><ul>
+          <li>B4 cũ đọc file không còn tồn tại và chỉ vẽ PV-val.</li>
+          <li>Zero-shot thấp hơn khoảng tham chiếu 0.20–0.50 trong kế hoạch, và thấp hơn báo cáo của Goel (34.55% accuracy).</li>
+        </ul></div>
+        <div class="fix"><h4>Cách đã xử lý</h4><ul>
+          <li>B4 mới: Figure 1–4 (domain gap, label-budget curve, PV-val vs PD-test, Δ RQ2) và 6 bảng.</li>
+          <li>C1 kiểm trên PD-val: head PV đúng (acc 0.998), mapping 27/27, nhãn 263/263 — <b>không có lỗi pipeline</b>. Lỗi đến từ dồn lớp (top-5 = 68% dự đoán) và đúng cây sai bệnh (23%).</li>
+        </ul></div>
+      </div>
+      <p class="done-note"><b>Còn mở:</b> mức chênh với Goel (khác split, metric, kiến trúc) — ghi vào Limitations; có thể kiểm thêm trên split gốc của PlantDoc.</p>
+    </article>
+
+    <article class="stage" id="stage-c">
+      <div class="stage-head"><span class="code">Stage C</span><h3>RQ4: chi phí kiến trúc</h3><span class="pill redo">rút gọn</span></div>
+      <p class="goal">So ResNet-18, EfficientNet-B0, MobileNetV3-Small.</p>
+      <div class="cols">
+        <div class="problem"><h4>Khó khăn</h4><ul>
+          <li>Phần train 12 run (~6.3 GPU-h) không kịp lịch.</li>
+        </ul></div>
+        <div class="fix"><h4>Cách đã xử lý</h4><ul>
+          <li>Theo risk register: chỉ đo phần không tốn GPU (latency CPU, tham số, dung lượng).</li>
+        </ul></div>
+      </div>
+      <p class="done-note"><b>Kết quả:</b> ResNet-18 33.9 ms / 11.2M / 42.8 MB · EfficientNet-B0 31.0 ms / 4.0M / 15.7 MB · MobileNetV3-S 11.1 ms / 1.5M / 6.0 MB. Chưa có độ chính xác trên PD cho 2 kiến trúc nhẹ.</p>
+    </article>
+
+    <article class="stage" id="writing">
+      <div class="stage-head"><span class="code">Báo cáo</span><h3>Tiểu luận theo mẫu HCMUTE</h3><span class="pill wait">nháp xong, còn điền</span></div>
+      <p class="goal">Gửi GVHD 10/12 (hạn khoa trước 12/12); phản biện trước 28/12.</p>
+      <div class="cols">
+        <div class="problem"><h4>Còn phải làm</h4><ul>
+          <li>Điền tên, MSSV, GVHD, mã môn, thời gian; kiểm tên chính thức của khoa (VN + EN).</li>
+          <li>Viết lại lời cảm ơn, kế hoạch 15 tuần, bảng phân công cho đúng thực tế; B ký thật <code>analysis_plan.md</code>.</li>
+          <li>Hỏi GVHD về quy định khai báo dùng AI; hai người đọc kỹ toàn bài.</li>
+        </ul></div>
+        <div class="fix"><h4>Đã có</h4><ul>
+          <li><code>report/BAOCAO_TLCN_UTE_PV_PD.docx</code> (51 trang) và bản tiếng Anh <code>REPORT_TLCN_UTE_PV_PD_EN.docx</code> (52 trang), kèm PDF.</li>
+          <li>28 tài liệu tham khảo đã đối chiếu nguồn gốc; đã sửa 3 tài liệu và 3 câu dẫn số liệu.</li>
+          <li>Tùy chọn: per-class F1 + confusion matrix PD-test từ prediction đã lưu.</li>
+        </ul></div>
+      </div>
+    </article>
+
+    <article class="stage" id="paper">
+      <div class="stage-head"><span class="code">Paper</span><h3>Đường ra paper (sau phản biện)</h3><span class="pill wait">sau 28/12</span></div>
+      <p class="goal">Paper thực nghiệm ngắn: label-budget curve và việc PV-val bão hòa là hai điểm bán chính.</p>
+      <div class="cols">
+        <div class="problem"><h4>Lỗ hổng cần lấp</h4><ul>
+          <li>Giải thích mức chênh với Goel (zero-shot trên split gốc PlantDoc).</li>
+          <li>Đối chứng: linear probe ResNet-18 chỉ có trọng số ImageNet (tách hiệu ứng "train trên PV làm méo đặc trưng").</li>
+          <li>BN-adapt đủ 3 seed; cặp miền thứ hai (PV táo → Plant Pathology 2020) nếu nhắm journal.</li>
+        </ul></div>
+        <div class="fix"><h4>Hướng đi</h4><ul>
+          <li>Venue: hội nghị trong nước có index (SoICT, KSE, NICS, RIVF) hoặc workshop CVPPA; tự kiểm deadline 2027.</li>
+          <li>Không dùng chữ "preregistration"; công bố code, mapping và manifest split.</li>
+        </ul></div>
+      </div>
+    </article>
+
+  </div>
+</section>
+
+<section>
+  <h2 class="prose">Bài học xuyên suốt</h2>
+  <div class="cross">
+    <div><h3>Lỗi bị che</h3><p><code>|| echo</code> và ảnh đen thay ảnh thiếu làm notebook báo "successful" dù bên trong hỏng.</p><p class="how">Mọi bước gặp lỗi là dừng, kiểm file output sau mỗi cell.</p></div>
+    <div><h3>Một sự thật, nhiều bản chép</h3><p>Danh sách lớp gõ tay ở nhiều nơi rồi lệch nhau.</p><p class="how">Một file mapping sinh mọi danh sách lớp; config hash chứa mapping version.</p></div>
+    <div><h3>Tái lập phải được kiểm</h3><p><code>rglob</code> không sắp xếp làm script split cho kết quả khác khi chạy lại; manifest suýt mất.</p><p class="how">SHA-256 cho mọi artifact; dựng lại được nhờ phép bù và SHA khớp.</p></div>
+    <div><h3>Thước đo bão hòa</h3><p>PV-val ~0.996 không xếp hạng được strategy.</p><p class="how">Biến chính hiện tượng đó thành finding; chọn mô hình cho triển khai cần PD-val.</p></div>
+    <div><h3>Số liệu phải có nguồn</h3><p>Một trích dẫn bị gán nhầm nguồn (arXiv 2508.10817) và vài chi tiết thư mục sai.</p><p class="how">Đối chiếu từng tài liệu với trang gốc trước khi nộp.</p></div>
+    <div><h3>Kỷ luật PD-test</h3><p>Ký kế hoạch phân tích muộn hơn lần unlock.</p><p class="how">Ghi trung thực trong báo cáo; luật thống kê đã nằm trong code từ trước.</p></div>
+  </div>
+</section>
+
+<section class="prose">
+  <h2>Lịch còn lại</h2>
+  <ol class="timeline">
+    <li><span class="when">28/11 – 08/12</span>Điền thông tin, B ký <code>analysis_plan.md</code>, viết lại phần cảm ơn / kế hoạch / phân công; tùy chọn per-class F1.</li>
+    <li class="hard"><span class="when">T4 09/12 · Gate 3</span>Hai người đọc chéo, mọi con số khớp artifact.</li>
+    <li class="hard"><span class="when">T5 10/12</span><b>Gửi mail báo cáo cho GVHD</b> (hạn khoa: trước T7 12/12; 11/12 dự phòng).</li>
+    <li><span class="when">12/12 – 19/12</span>GVHD chấm; làm slide, chuẩn bị câu hỏi phản biện (mapping, leakage, kỷ luật PD-test, chênh lệch với Goel).</li>
+    <li class="hard"><span class="when">trước T2 28/12</span>Liên hệ GVPB, <b>phản biện</b>.</li>
+    <li><span class="when">sau 28/12</span>Paper: thêm đối chứng, chọn venue.</li>
+  </ol>
+</section>
+
+<footer>
+  Nguồn: <code>notebooks/PLAN_v4.md</code> (v4.3, cập nhật 28/11) · <code>test_unlock_log.md</code> · <code>DATA_PROVENANCE.md</code> · <code>results_b4/</code> · notebook Kaggle B1, B2, B3-v2, A1, B4-v2, C1.
+</footer>
+
+</div>

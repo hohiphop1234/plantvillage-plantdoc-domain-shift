@@ -1,0 +1,4 @@
+arch,median_ms,mad_ms,p95_ms,params,size_mb,num_threads,cpu_model
+resnet18,33.87,0.5,36.16,11188824,42.76,2,x86_64
+efficientnet_b0,31.01,0.54,33.14,4038292,15.68,2,x86_64
+mobilenetv3_small,11.13,0.22,12.04,1542456,6.01,2,x86_64

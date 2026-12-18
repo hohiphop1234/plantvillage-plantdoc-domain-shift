@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Node (report builder: run `npm install` in report/thesis_src)
+node_modules/
+
+# Local tool settings
+.claude/
+**/.claude/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+
+# Never commit the frozen PD-test manifest (Member A only, kept in a private Kaggle notebook)
+pd_test_manifest*.csv
+
+# Word lock files
+~$*

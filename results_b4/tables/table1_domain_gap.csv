@@ -1,0 +1,5 @@
+experiment,n_seeds,pv_val_f1_mean,pd_test_f1_exact_mean,pd_test_f1_exact_ci_lo,pd_test_f1_exact_ci_hi,pd_test_f1_all_mean,gap_exact
+S0_baseline,3,0.9961,0.1335,0.1129,0.1513,0.1358,0.8626
+S1_basic_aug,3,0.9955,0.1896,0.1672,0.2081,0.1709,0.8059
+S3_field_aug,3,0.9967,0.2091,0.1837,0.2306,0.1936,0.7875
+BNadapt-S0_baseline,1,,0.1795,0.1522,0.2031,0.1716,
